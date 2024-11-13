@@ -261,6 +261,9 @@ func (t *MultiTree) ApplyChangeSets(changeSets []*proto.NamedChangeSet) error {
 		wg.Add(1)
 		go func(cs *proto.NamedChangeSet) {
 			defer wg.Done()
+			sort.SliceStable(cs.Changeset.Pairs, func(i, j int) bool {
+				return string(cs.Changeset.Pairs[i].Key) < string(cs.Changeset.Pairs[j].Key)
+			})
 			if err := t.ApplyChangeSet(cs.Name, cs.Changeset); err != nil {
 				panic("Apply change set error")
 			}
