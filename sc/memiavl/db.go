@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime/trace"
 	"sort"
 	"strconv"
 	"strings"
@@ -298,7 +299,29 @@ func (db *DB) ApplyChangeSets(changeSets []*proto.NamedChangeSet) error {
 	}
 	db.pendingLogEntry.Changesets = changeSets
 
-	return db.MultiTree.ApplyChangeSets(changeSets)
+	tracePathEnv := os.Getenv("tracePath")
+	if tracePathEnv != "" {
+
+		nowTime := strconv.Itoa(int(time.Now().UnixMilli()))
+		tracePath := "trace/db_trace" + nowTime + ".out"
+		tracePath = tracePathEnv + tracePath
+		f, err := os.Create(tracePath)
+
+		if err != nil {
+			println("err", "err", err.Error())
+		}
+		// start trace
+		if err := trace.Start(f); err != nil {
+			panic(err)
+		}
+	}
+	err := db.MultiTree.ApplyChangeSets(changeSets)
+	if tracePathEnv != "" {
+		t7 := time.Now()
+		trace.Stop()
+		println("db apply changeset trace time===============", "sub", time.Now().Sub(t7).String())
+	}
+	return err
 }
 
 // ApplyChangeSet wraps MultiTree.ApplyChangeSet, it also appends the changesets in the pending log,
