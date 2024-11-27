@@ -300,10 +300,18 @@ func (db *DB) ApplyChangeSets(changeSets []*proto.NamedChangeSet) error {
 	db.pendingLogEntry.Changesets = changeSets
 
 	tracePathEnv := os.Getenv("tracePath")
-	if tracePathEnv != "" {
+
+	isHasTx := false
+	for _, cc := range changeSets {
+		if len(cc.Changeset.Pairs) > 500 {
+			isHasTx = true
+		}
+	}
+	tracePath := ""
+	if tracePathEnv != "" && isHasTx {
 
 		nowTime := strconv.Itoa(int(time.Now().UnixMilli()))
-		tracePath := "trace/db_trace" + nowTime + ".out"
+		tracePath = "trace/db_trace" + nowTime + ".out"
 		tracePath = tracePathEnv + tracePath
 		f, err := os.Create(tracePath)
 
@@ -316,10 +324,10 @@ func (db *DB) ApplyChangeSets(changeSets []*proto.NamedChangeSet) error {
 		}
 	}
 	err := db.MultiTree.ApplyChangeSets(changeSets)
-	if tracePathEnv != "" {
+	if tracePathEnv != "" && isHasTx {
 		t7 := time.Now()
 		trace.Stop()
-		println("db apply changeset trace time===============", "sub", time.Now().Sub(t7).String())
+		println("db apply changeset trace time===============", "sub", time.Now().Sub(t7).String(), "file", tracePath)
 	}
 	return err
 }
