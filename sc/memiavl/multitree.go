@@ -251,6 +251,7 @@ func (t *MultiTree) ApplyChangeSet(name string, changeSet iavl.ChangeSet) error 
 	if !found {
 		return fmt.Errorf("unknown tree name %s", name)
 	}
+	println("Multi tree apply change set", "name", name, "i", i, "apply change set", len(changeSet.Pairs), "t.trees[i].Tree", t.trees[i].Tree)
 	t.trees[i].Tree.ApplyChangeSet(changeSet)
 	return nil
 }
