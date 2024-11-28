@@ -112,6 +112,10 @@ func (t *Tree) Copy(_ int) *Tree {
 
 // ApplyChangeSet apply the change set of a whole version, and update hashes.
 func (t *Tree) ApplyChangeSet(changeSet iavl.ChangeSet) {
+	t.setBlock.Lock()
+	defer t.setBlock.Unlock()
+	t.mtx.Lock()
+	defer t.mtx.Unlock()
 	for _, pair := range changeSet.Pairs {
 		if pair.Delete {
 			t.Remove(pair.Key)
@@ -121,6 +125,16 @@ func (t *Tree) ApplyChangeSet(changeSet iavl.ChangeSet) {
 	}
 }
 
+func (t *Tree) SetNoLock(key, value []byte) {
+	if value == nil {
+		value = []byte{}
+	}
+	t.root, _ = setRecursive(t.root, key, value, t.version+1, t.cowVersion)
+}
+
+func (t *Tree) RemoveNoLock(key []byte) {
+	_, t.root, _ = removeRecursive(t.root, key, t.version+1, t.cowVersion)
+}
 func (t *Tree) Set(key, value []byte) {
 	t.setBlock.Lock()
 	defer t.setBlock.Unlock()
