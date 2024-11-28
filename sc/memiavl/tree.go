@@ -118,9 +118,9 @@ func (t *Tree) ApplyChangeSet(changeSet iavl.ChangeSet) {
 	defer t.mtx.Unlock()
 	for _, pair := range changeSet.Pairs {
 		if pair.Delete {
-			t.Remove(pair.Key)
+			t.RemoveNoLock(pair.Key)
 		} else {
-			t.Set(pair.Key, pair.Value)
+			t.SetNoLock(pair.Key, pair.Value)
 		}
 	}
 }
