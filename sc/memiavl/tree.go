@@ -30,6 +30,9 @@ type Tree struct {
 
 	// sync.RWMutex is used to protect the tree for thread safety during snapshot reload
 	mtx *sync.RWMutex
+
+	// set lock
+	setBlock *sync.Mutex
 }
 
 // NewEmptyTree creates an empty tree at an arbitrary version.
@@ -44,6 +47,7 @@ func NewEmptyTree(version uint64, initialVersion uint32) *Tree {
 		// no need to copy if the tree is not backed by snapshot
 		zeroCopy: true,
 		mtx:      &sync.RWMutex{},
+		setBlock: &sync.Mutex{},
 	}
 }
 
@@ -65,6 +69,7 @@ func NewFromSnapshot(snapshot *Snapshot, zeroCopy bool, _ int) *Tree {
 		snapshot: snapshot,
 		zeroCopy: zeroCopy,
 		mtx:      &sync.RWMutex{},
+		setBlock: &sync.Mutex{},
 	}
 
 	if !snapshot.IsEmpty() {
@@ -101,6 +106,7 @@ func (t *Tree) Copy(_ int) *Tree {
 	}
 	newTree := *t
 	newTree.mtx = &sync.RWMutex{}
+	newTree.setBlock = &sync.Mutex{}
 	return &newTree
 }
 
@@ -116,6 +122,8 @@ func (t *Tree) ApplyChangeSet(changeSet iavl.ChangeSet) {
 }
 
 func (t *Tree) Set(key, value []byte) {
+	t.setBlock.Lock()
+	defer t.setBlock.Unlock()
 	t.mtx.Lock()
 	defer t.mtx.Unlock()
 	if value == nil {
@@ -126,6 +134,8 @@ func (t *Tree) Set(key, value []byte) {
 }
 
 func (t *Tree) Remove(key []byte) {
+	t.setBlock.Lock()
+	defer t.setBlock.Unlock()
 	t.mtx.Lock()
 	defer t.mtx.Unlock()
 	_, t.root, _ = removeRecursive(t.root, key, t.version+1, t.cowVersion)
@@ -157,6 +167,8 @@ func (t *Tree) RootHash() []byte {
 	if t == nil {
 		return nil
 	}
+	t.setBlock.Lock()
+	t.setBlock.Unlock()
 	t.mtx.RLock()
 	defer t.mtx.RUnlock()
 	if t.root == nil {
@@ -167,9 +179,8 @@ func (t *Tree) RootHash() []byte {
 }
 
 func (t *Tree) GetWithIndex(key []byte) (int64, []byte) {
-	if t == nil || t.mtx == nil {
-		println("111")
-	}
+	t.setBlock.Lock()
+	t.setBlock.Unlock()
 	t.mtx.RLock()
 	defer t.mtx.RUnlock()
 	if t.root == nil {
@@ -184,6 +195,8 @@ func (t *Tree) GetWithIndex(key []byte) (int64, []byte) {
 }
 
 func (t *Tree) GetByIndex(index int64) ([]byte, []byte) {
+	t.setBlock.Lock()
+	t.setBlock.Unlock()
 	t.mtx.RLock()
 	defer t.mtx.RUnlock()
 	if index > math.MaxUint32 {
@@ -212,6 +225,8 @@ func (t *Tree) Has(key []byte) bool {
 }
 
 func (t *Tree) Iterator(start, end []byte, ascending bool) dbm.Iterator {
+	t.setBlock.Lock()
+	t.setBlock.Unlock()
 	t.mtx.RLock()
 	defer t.mtx.RUnlock()
 	return NewIterator(start, end, ascending, t.root, t.zeroCopy)
