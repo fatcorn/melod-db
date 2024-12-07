@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime/trace"
 	"sort"
 	"strconv"
 	"strings"
@@ -298,37 +297,8 @@ func (db *DB) ApplyChangeSets(changeSets []*proto.NamedChangeSet) error {
 		return errors.New("don't support multiple ApplyChangeSets calls in the same version")
 	}
 	db.pendingLogEntry.Changesets = changeSets
-
-	tracePathEnv := os.Getenv("tracePath")
-
-	isHasTx := false
-	for _, cc := range changeSets {
-		if len(cc.Changeset.Pairs) > 500 {
-			isHasTx = true
-		}
-	}
-	tracePath := ""
-	if tracePathEnv != "" && isHasTx {
-
-		nowTime := strconv.Itoa(int(time.Now().UnixMilli()))
-		tracePath = "trace/db_trace" + nowTime + ".out"
-		tracePath = tracePathEnv + tracePath
-		f, err := os.Create(tracePath)
-
-		if err != nil {
-			println("err", "err", err.Error())
-		}
-		// start trace
-		if err := trace.Start(f); err != nil {
-			panic(err)
-		}
-	}
 	err := db.MultiTree.ApplyChangeSets(changeSets)
-	if tracePathEnv != "" && isHasTx {
-		t7 := time.Now()
-		trace.Stop()
-		println("db apply changeset trace time===============", "sub", time.Now().Sub(t7).String(), "file", tracePath)
-	}
+
 	return err
 }
 
