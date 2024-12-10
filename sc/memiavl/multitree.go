@@ -2,6 +2,7 @@ package memiavl
 
 import (
 	"context"
+	"encoding/hex"
 	"fmt"
 	"github.com/alitto/pond"
 	"github.com/cosmos/iavl"
@@ -314,6 +315,7 @@ func (t *MultiTree) buildCommitInfo(version int64) *proto.CommitInfo {
 				},
 			}
 			mx.Lock()
+			println("work app hash", "version", info.CommitId.Version, "hash", hex.EncodeToString(info.CommitId.Hash))
 			infos = append(infos, info)
 			mx.Unlock()
 		}(entry)
