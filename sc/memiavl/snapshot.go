@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"github.com/sei-protocol/sei-db/common/errors"
 	"github.com/sei-protocol/sei-db/sc/types"
@@ -28,6 +29,24 @@ const (
 	FileNameKVs      = "kvs"
 	FileNameMetadata = "metadata"
 )
+
+var nodesWriterPool = sync.Pool{
+	New: func() interface{} {
+		return bufio.NewWriterSize(nil, bufIOSize)
+	},
+}
+
+var leavesWriterPool = sync.Pool{
+	New: func() interface{} {
+		return bufio.NewWriterSize(nil, bufIOSize)
+	},
+}
+
+var kvsWriterPool = sync.Pool{
+	New: func() interface{} {
+		return bufio.NewWriterSize(nil, bufIOSize)
+	},
+}
 
 // Snapshot manage the lifecycle of mmap-ed files for the snapshot,
 // it must out live the objects that derived from it.
@@ -406,10 +425,24 @@ func writeSnapshot(
 			returnErr = err
 		}
 	}()
+	nodesWriter := nodesWriterPool.Get().(*bufio.Writer)
+	nodesWriter.Reset(fpNodes)
+	defer nodesWriter.Reset(nil)
+	defer nodesWriterPool.Put(nodesWriter)
 
-	nodesWriter := bufio.NewWriterSize(fpNodes, bufIOSize)
-	leavesWriter := bufio.NewWriterSize(fpLeaves, bufIOSize)
-	kvsWriter := bufio.NewWriterSize(fpKVs, bufIOSize)
+	leavesWriter := leavesWriterPool.Get().(*bufio.Writer)
+	leavesWriter.Reset(fpLeaves)
+	defer leavesWriter.Reset(nil)
+	defer leavesWriterPool.Put(leavesWriter)
+
+	kvsWriter := kvsWriterPool.Get().(*bufio.Writer)
+	kvsWriter.Reset(fpKVs)
+	defer kvsWriter.Reset(nil)
+	defer kvsWriterPool.Put(kvsWriter)
+
+	//nodesWriter := bufio.NewWriterSize(fpNodes, bufIOSize)
+	//leavesWriter := bufio.NewWriterSize(fpLeaves, bufIOSize)
+	//kvsWriter := bufio.NewWriterSize(fpKVs, bufIOSize)
 
 	w := newSnapshotWriter(ctx, nodesWriter, leavesWriter, kvsWriter)
 	leaves, err := doWrite(w)
