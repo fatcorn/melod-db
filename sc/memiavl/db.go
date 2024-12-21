@@ -441,6 +441,10 @@ func (db *DB) pruneSnapshots() {
 		if err != nil {
 			db.logger.Error("failed to find first snapshot", "err", err)
 		}
+		if db.streamHandler == nil {
+			db.logger.Error("failed to truncate rlog,handler is null", "version", earliestVersion+1)
+			return
+		}
 
 		if err := db.streamHandler.TruncateBefore(utils.VersionToIndex(earliestVersion+1, db.initialVersion)); err != nil {
 			db.logger.Error("failed to truncate rlog", "err", err, "version", earliestVersion+1)
