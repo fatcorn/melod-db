@@ -5,13 +5,12 @@ import (
 	"context"
 	"encoding/binary"
 	"fmt"
+	"github.com/sei-protocol/sei-db/common/errors"
+	"github.com/sei-protocol/sei-db/config"
+	"github.com/sei-protocol/sei-db/sc/types"
 	"io"
 	"os"
 	"path/filepath"
-	"sync"
-
-	"github.com/sei-protocol/sei-db/common/errors"
-	"github.com/sei-protocol/sei-db/sc/types"
 )
 
 const (
@@ -30,23 +29,17 @@ const (
 	FileNameMetadata = "metadata"
 )
 
-var nodesWriterPool = sync.Pool{
-	New: func() interface{} {
-		return bufio.NewWriterSize(nil, bufIOSize)
-	},
-}
+var nodesWriterPool = config.NewObjectPool(3, func() interface{} {
+	return bufio.NewWriterSize(nil, bufIOSize)
+})
 
-var leavesWriterPool = sync.Pool{
-	New: func() interface{} {
-		return bufio.NewWriterSize(nil, bufIOSize)
-	},
-}
+var leavesWriterPool = config.NewObjectPool(3, func() interface{} {
+	return bufio.NewWriterSize(nil, bufIOSize)
+})
 
-var kvsWriterPool = sync.Pool{
-	New: func() interface{} {
-		return bufio.NewWriterSize(nil, bufIOSize)
-	},
-}
+var kvsWriterPool = config.NewObjectPool(3, func() interface{} {
+	return bufio.NewWriterSize(nil, bufIOSize)
+})
 
 // Snapshot manage the lifecycle of mmap-ed files for the snapshot,
 // it must out live the objects that derived from it.
@@ -68,6 +61,10 @@ type Snapshot struct {
 
 	// nil means empty snapshot
 	root *PersistedNode
+
+	nodesWriterPool  *config.ObjectPool
+	leavesWriterPool *config.ObjectPool
+	kvsWriterPool    *config.ObjectPool
 }
 
 func NewEmptySnapshot(version uint32) *Snapshot {
@@ -425,20 +422,24 @@ func writeSnapshot(
 			returnErr = err
 		}
 	}()
+
 	nodesWriter := nodesWriterPool.Get().(*bufio.Writer)
 	nodesWriter.Reset(fpNodes)
-	defer nodesWriter.Reset(nil)
-	defer nodesWriterPool.Put(nodesWriter)
 
 	leavesWriter := leavesWriterPool.Get().(*bufio.Writer)
 	leavesWriter.Reset(fpLeaves)
-	defer leavesWriter.Reset(nil)
-	defer leavesWriterPool.Put(leavesWriter)
 
 	kvsWriter := kvsWriterPool.Get().(*bufio.Writer)
 	kvsWriter.Reset(fpKVs)
-	defer kvsWriter.Reset(nil)
-	defer kvsWriterPool.Put(kvsWriter)
+
+	defer func() {
+		nodesWriter.Reset(nil)
+		nodesWriterPool.Put(nodesWriter)
+		leavesWriter.Reset(nil)
+		leavesWriterPool.Put(leavesWriter)
+		kvsWriter.Reset(nil)
+		kvsWriterPool.Put(kvsWriter)
+	}()
 
 	//nodesWriter := bufio.NewWriterSize(fpNodes, bufIOSize)
 	//leavesWriter := bufio.NewWriterSize(fpLeaves, bufIOSize)
