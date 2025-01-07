@@ -264,7 +264,7 @@ func (t *MultiTree) ApplyChangeSets(changeSets []*proto.NamedChangeSet) error {
 			defer wg.Done()
 			t0 := time.Now()
 			sort.SliceStable(cs.Changeset.Pairs, func(i, j int) bool {
-				return string(cs.Changeset.Pairs[i].Key) < string(cs.Changeset.Pairs[j].Key)
+				return bytes.Compare(cs.Changeset.Pairs[i].Key, cs.Changeset.Pairs[j].Key) < 0
 			})
 			t1 := time.Now()
 			if err := t.ApplyChangeSet(cs.Name, cs.Changeset); err != nil {
