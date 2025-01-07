@@ -264,17 +264,17 @@ func (t *MultiTree) ApplyChangeSets(changeSets []*proto.NamedChangeSet) error {
 		go func(cs *proto.NamedChangeSet) {
 			defer wg.Done()
 			t0 := time.Now()
-			sort.SliceStable(cs.Changeset.Pairs, func(i, j int) bool {
+			sort.Slice(cs.Changeset.Pairs, func(i, j int) bool {
 				return string(cs.Changeset.Pairs[i].Key) < string(cs.Changeset.Pairs[j].Key)
 			})
 			t1 := time.Now()
 			if err := t.ApplyChangeSet(cs.Name, cs.Changeset); err != nil {
 				panic("Apply change set error")
 			}
-			if len(cs.Changeset.Pairs) >= 1 {
+			if len(cs.Changeset.Pairs) >= 1 && cs.Name == "memory:bank_8001" {
 				println("Apply change set ", "sort time", t1.Sub(t0).String(), "apply tree", time.Since(t1).String())
 				for index, pair := range cs.Changeset.Pairs {
-					println("pair", "key=====", hex.EncodeToString(pair.Key), "name", cs.Name, "index", index)
+					println("pair", "key=====", hex.EncodeToString(pair.Key), "name", cs.Name, "index", index, "delete", pair.Delete)
 				}
 			}
 		}(cs)
