@@ -3,6 +3,7 @@ package memiavl
 import (
 	"bytes"
 	"context"
+	"encoding/hex"
 	"fmt"
 	"github.com/alitto/pond"
 	"github.com/cosmos/iavl"
@@ -273,6 +274,9 @@ func (t *MultiTree) ApplyChangeSets(changeSets []*proto.NamedChangeSet) error {
 			}
 			if len(cs.Changeset.Pairs) > 20 {
 				println("Apply change set ", "sort time", t1.Sub(t0).String(), "apply tree", time.Since(t1).String())
+				for _, pair := range cs.Changeset.Pairs {
+					println("pair", "key=====", hex.EncodeToString(pair.Key))
+				}
 			}
 		}(cs)
 	}
