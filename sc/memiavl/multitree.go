@@ -1,7 +1,6 @@
 package memiavl
 
 import (
-	"bytes"
 	"context"
 	"encoding/hex"
 	"fmt"
