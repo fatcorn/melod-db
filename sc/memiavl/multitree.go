@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"sort"
 	"sync"
+	"time"
 )
 
 const MetadataFileName = "__metadata"
@@ -261,11 +262,16 @@ func (t *MultiTree) ApplyChangeSets(changeSets []*proto.NamedChangeSet) error {
 		wg.Add(1)
 		go func(cs *proto.NamedChangeSet) {
 			defer wg.Done()
+			t0 := time.Now()
 			sort.SliceStable(cs.Changeset.Pairs, func(i, j int) bool {
 				return string(cs.Changeset.Pairs[i].Key) < string(cs.Changeset.Pairs[j].Key)
 			})
+			t1 := time.Now()
 			if err := t.ApplyChangeSet(cs.Name, cs.Changeset); err != nil {
 				panic("Apply change set error")
+			}
+			if len(cs.Changeset.Pairs) > 20 {
+				println("Apply change set ", "sort time", t1.Sub(t0).String(), "apply tree", time.Since(t1).String())
 			}
 		}(cs)
 	}
