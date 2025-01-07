@@ -274,8 +274,8 @@ func (t *MultiTree) ApplyChangeSets(changeSets []*proto.NamedChangeSet) error {
 			}
 			if len(cs.Changeset.Pairs) >= 1 {
 				println("Apply change set ", "sort time", t1.Sub(t0).String(), "apply tree", time.Since(t1).String())
-				for _, pair := range cs.Changeset.Pairs {
-					println("pair", "key=====", hex.EncodeToString(pair.Key))
+				for index, pair := range cs.Changeset.Pairs {
+					println("pair", "key=====", hex.EncodeToString(pair.Key), "name", cs.Name, "index", index)
 				}
 			}
 		}(cs)
