@@ -2,7 +2,6 @@ package memiavl
 
 import (
 	"context"
-	"encoding/hex"
 	"fmt"
 	"github.com/alitto/pond"
 	"github.com/cosmos/iavl"
