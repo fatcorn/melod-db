@@ -96,9 +96,9 @@ func (node *MemNode) ParallelHash() []byte {
 	if node.hash != nil {
 		return node.hash
 	}
-	if node.height >= 4 {
+	if node.height >= 3 {
 		var nodesAtHeight []*MemNode
-		GetNodesAtHeight(node, 4, 0, &nodesAtHeight)
+		GetNodesAtHeight(node, 3, 0, &nodesAtHeight)
 		var wg sync.WaitGroup
 		for _, tmpNode := range nodesAtHeight {
 			wg.Add(1)
