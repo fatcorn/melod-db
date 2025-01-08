@@ -5,7 +5,9 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
+	"hash"
 	"io"
+	"sync"
 )
 
 // Node interface encapsulate the interface of both PersistedNode and MemNode.
@@ -184,16 +186,25 @@ func writeHashBytes(node Node, w io.Writer) error {
 	return nil
 }
 
+var sha256Pool = sync.Pool{
+	New: func() any {
+		return sha256.New()
+	},
+}
+
 // HashNode computes the hash of the node.
 func HashNode(node Node) []byte {
 	if node == nil {
 		return nil
 	}
-	h := sha256.New()
+	h := sha256Pool.Get().(hash.Hash)
 	if err := writeHashBytes(node, h); err != nil {
 		panic(err)
 	}
-	return h.Sum(nil)
+	sum := h.Sum(nil)
+	h.Reset()
+	sha256Pool.Put(h)
+	return sum
 }
 
 // VerifyHash compare node's cached hash with computed one

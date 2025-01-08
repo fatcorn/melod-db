@@ -96,9 +96,11 @@ func (node *MemNode) ParallelHash() []byte {
 	if node.hash != nil {
 		return node.hash
 	}
-	if node.height >= 3 {
+	if node.height >= 5 {
 		var nodesAtHeight []*MemNode
-		GetNodesAtHeight(node, 3, 0, &nodesAtHeight)
+		GetNodesAtHeight(node, 5, 0, &nodesAtHeight)
+		// 2^5 = 32 node
+
 		var wg sync.WaitGroup
 		for _, tmpNode := range nodesAtHeight {
 			wg.Add(1)
@@ -229,12 +231,10 @@ func GetNodesAtHeight(root *MemNode, targetHeight int, currentHeight int, result
 	if root == nil {
 		return
 	}
-	// 检查当前节点是否在目标高度
 	if currentHeight == targetHeight {
 		*result = append(*result, root)
 		return
 	}
-	// 继续递归遍历左右子节点
 	if root.left != nil {
 		if node, ok := root.left.(*MemNode); ok {
 			GetNodesAtHeight(node, targetHeight, currentHeight+1, result)
