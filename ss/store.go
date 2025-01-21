@@ -24,6 +24,12 @@ const (
 
 	// SQLiteBackend represents sqlite
 	SQLiteBackend BackendType = "sqlite"
+
+	// GoLevelDBBackend represents goleveldb (github.com/syndtr/goleveldb - most
+	// popular implementation)
+	//   - pure go
+	//   - stable
+	GoLevelDBBackend BackendType = "goleveldb"
 )
 
 type BackendInitializer func(dir string, config config.StateStoreConfig) (types.StateStore, error)
